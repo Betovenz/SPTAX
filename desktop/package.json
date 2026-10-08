@@ -1,0 +1,70 @@
+{
+  "name": "dept-shopee-tax-tool",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Electron desktop shell for Shopee Tax Tool",
+  "main": "main.cjs",
+  "build": {
+    "appId": "com.dept.shopee-tax-tool",
+    "productName": "Shopee Tax Tool",
+    "asar": true,
+    "files": [
+      "main.cjs",
+      "assets/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../app.py",
+        "to": "app.py"
+      },
+      {
+        "from": "../web_app.py",
+        "to": "web_app.py"
+      },
+      {
+        "from": "../generator.mjs",
+        "to": "generator.mjs"
+      },
+      {
+        "from": "../template.xlsx",
+        "to": "template.xlsx"
+      },
+      {
+        "from": "../ui",
+        "to": "ui"
+      },
+      {
+        "from": "../README.txt",
+        "to": "README.txt"
+      },
+      {
+        "from": "../.desktop-runtime",
+        "to": "runtime"
+      }
+    ],
+    "directories": {
+      "output": "../.desktop-build"
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Shopee-Tax-Tool.exe"
+    }
+  },
+  "scripts": {
+    "start": "electron .",
+    "check": "electron . --check",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "43.7.1",
+    "electron-builder": "^26.15.3"
+  }
+}

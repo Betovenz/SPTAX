@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+node_modules/
+desktop/node_modules/
+desktop/.npm-cache/
+desktop/.electron-cache/
+dist/
+.desktop-build/
+.desktop-runtime/
+tmp/
+settings.json
