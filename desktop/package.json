@@ -8,6 +8,7 @@
     "appId": "com.dept.shopee-tax-tool",
     "productName": "Shopee Tax Tool",
     "asar": true,
+    "compression": "normal",
     "files": [
       "main.cjs",
       "assets/**/*"
