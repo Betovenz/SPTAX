@@ -15,6 +15,11 @@ if not errorlevel 1 (
   echo Please close Shopee Tax Tool before building.
   goto :error
 )
+tasklist /FI "IMAGENAME eq Shopee Tax Tool.exe" 2>nul | find /I "Shopee Tax Tool.exe" >nul
+if not errorlevel 1 (
+  echo Please close Shopee Tax Tool before building.
+  goto :error
+)
 
 node -e "process.exit(require('./node_modules/electron/package.json').version==='43.7.1'?0:1)" >nul 2>nul
 if errorlevel 1 (
@@ -87,19 +92,21 @@ if /i "%~1"=="--runtime-check" (
 )
 
 if exist "%BUILD%" rmdir /s /q "%BUILD%"
-echo Building portable Windows application...
+echo Building the Windows installer...
 call npm run dist
 if errorlevel 1 goto :error
 
 if not exist "%DIST%" mkdir "%DIST%"
-copy /y "%BUILD%\Shopee-Tax-Tool.exe" "%DIST%\Shopee-Tax-Tool.exe" >nul
+copy /y "%BUILD%\Shopee-Tax-Tool-Setup.exe" "%DIST%\Shopee-Tax-Tool-Setup.exe" >nul
 if errorlevel 1 goto :error
+if exist "%DIST%\Shopee-Tax-Tool.exe" del /q "%DIST%\Shopee-Tax-Tool.exe"
 if exist "%BUILD%" rmdir /s /q "%BUILD%"
 if exist "%RUNTIME_STAGE%" rmdir /s /q "%RUNTIME_STAGE%"
 
 echo.
 echo Build completed:
-echo %DIST%\Shopee-Tax-Tool.exe
+echo %DIST%\Shopee-Tax-Tool-Setup.exe
+echo Install it once, then open Shopee Tax Tool from the Desktop shortcut.
 pause
 exit /b 0
 

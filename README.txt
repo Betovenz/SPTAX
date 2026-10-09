@@ -34,17 +34,25 @@ Shopee Tax Tool — รุ่นทดลองสำหรับ Windows
 - ไม่มีการอัปโหลดข้อมูลหรือส่งเอกสารไปที่ใด
 
 Runtime
-รุ่นนี้พร้อมใช้บนเครื่องที่มี runtime ของ Codex ใน:
+โหมดเปิดจากซอร์สใช้ runtime ของ Codex ใน:
 %USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies
-ใช้ bundled Python (Tkinter, pdfplumber, ReportLab, Pillow) และ bundled Node (@oai/artifact-tool)
+ใช้ Electron พร้อม Python (Tkinter, pdfplumber, ReportLab, Pillow) และ Node (@oai/artifact-tool)
 ครั้งแรกโปรแกรมสร้าง junction node_modules ภายในโฟลเดอร์โปรเจกต์ไปยัง runtime ของ Codex
-หากย้ายไปเครื่องอื่น ให้ติดตั้ง Codex และเตรียม workspace runtime ก่อน รุ่นนี้ยังไม่ใช่ EXE แบบพกพา
+Build-Desktop.bat จะฝัง runtime ที่จำเป็นไว้ในไฟล์ติดตั้ง เครื่องลูกค้าไม่ต้องติดตั้ง Codex, Python หรือ Node
 
 ไฟล์โปรเจกต์
 app.py          หน้าจอหลายการ์ด อ่าน PDF และส่งออก
 generator.mjs   กรอกแบบฟอร์ม Excel และเรนเดอร์เอกสาร
 template.xlsx   ต้นแบบ 2 ชีตจากไฟล์ของคุณ
 Start.cmd       เปิดโปรแกรม
+Start.bat       เปิด HTML/Electron UI รุ่นปัจจุบัน
+Build-Desktop.bat  สร้างไฟล์ติดตั้งที่ dist\Shopee-Tax-Tool-Setup.exe
+
+สร้างโปรแกรมสำหรับส่งให้ผู้ใช้
+1. ปิด Shopee Tax Tool ที่กำลังเปิดอยู่
+2. ดับเบิลคลิก Build-Desktop.bat และรอจนขึ้น Build completed
+3. ส่งไฟล์ dist\Shopee-Tax-Tool-Setup.exe ให้ผู้ใช้เพียงไฟล์เดียว
+4. ผู้ใช้ติดตั้งครั้งเดียว แล้วเปิดผ่านไอคอน Shopee Tax Tool บน Desktop การเปิดครั้งต่อไปจะรวดเร็วและไม่แตก runtime ใหม่
 
 ค้นหาอัตโนมัติและดูเทียบ
 - เลือกโฟลเดอร์รวมด้านบน หรือวาง path แล้วกดค้นหาไฟล์ (เลือกโฟลเดอร์อย่างเดียวยังไม่เริ่มค้น)

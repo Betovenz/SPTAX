@@ -50,19 +50,27 @@
       "icon": "assets/icon.ico",
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
         }
       ],
-      "artifactName": "Shopee-Tax-Tool.exe"
+      "artifactName": "Shopee-Tax-Tool-Setup.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Shopee Tax Tool",
+      "deleteAppDataOnUninstall": false
     }
   },
   "scripts": {
     "start": "electron .",
     "check": "electron . --check",
-    "dist": "electron-builder --win portable"
+    "dist": "electron-builder --win nsis"
   },
   "devDependencies": {
     "electron": "43.7.1",
