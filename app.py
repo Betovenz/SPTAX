@@ -264,8 +264,12 @@ def generate(job,signer,fmt,preview_dir=None,progress=None,settings=None):
         if preview_dir:
             import shutil
             dest=Path(preview_dir);dest.mkdir(parents=True,exist_ok=True)
-            if r:shutil.copy2(tmp/'receipt.png',dest/'receipt.png');render_original(receipt_path,dest/'receipt-original.png')
-            if t:shutil.copy2(tmp/'wht.png',dest/'wht.png');render_original(wht_path,dest/'wht-original.png')
+            if r:
+                preview_pdf=tmp/'receipt-preview.pdf';image_pdf(tmp/'receipt.png',preview_pdf)
+                render_original(preview_pdf,dest/'receipt.png');render_original(receipt_path,dest/'receipt-original.png')
+            if t:
+                preview_pdf=tmp/'wht-preview.pdf';image_pdf(tmp/'wht.png',preview_pdf)
+                render_original(preview_pdf,dest/'wht.png');render_original(wht_path,dest/'wht-original.png')
         if fmt in ['pdf','both']:
             documents=[]
             if r:documents.append(('receipt',rn,directory,'ใบเสร็จรับเงิน'))
