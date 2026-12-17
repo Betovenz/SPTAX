@@ -1,7 +1,7 @@
 """Local HTML interface for the Shopee tax document tool."""
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import urlparse, unquote
+from urllib.parse import urlparse, unquote, parse_qs
 import json, mimetypes, os, tempfile, threading, webbrowser, time
 
 import app as core
@@ -42,6 +42,8 @@ def dialog(kind, initial=""):
         try:
             if kind == "folder":
                 result["path"] = core.filedialog.askdirectory(initialdir=initial or None, title="เลือกโฟลเดอร์รวมเอกสาร Shopee")
+            elif kind == "zip":
+                result["path"] = core.filedialog.askopenfilename(initialdir=initial or None, title="เลือกไฟล์ Extension (.zip)", filetypes=[("Zip archive", "*.zip")])
             else:
                 titles = {
                     "receipt": "เลือกใบแจ้งหนี้ Shopee",
@@ -92,6 +94,17 @@ def job_from_pair(pair):
         verified=verify_document_info({"receipt_path":pair["receipt"][0],"wht_path":pair["wht"][0],"wht_certificate_path":certificate[0]})
         info["summary"]=verified["summary"]
         job["wht_certificate"]=info
+    try:
+        import automation_service
+        meta = automation_service.read_folder_meta(pair["folder"])
+        if meta:
+            for k in ("profile_dir", "profile_name", "bill_id", "bill_time", "bill_amount", "detail_url", "receipt_number", "wht_number", "generated_receipt_pdf", "generated_wht_pdf"):
+                if meta.get(k):
+                    job[k] = meta[k]
+            if meta.get("done_dir"):
+                job["output_dir"] = meta["done_dir"]
+    except Exception:
+        pass
     return job
 
 
@@ -131,6 +144,11 @@ def generate_worker(token, payload):
                 def progress(kind, path):
                     counts[kind] += 1; show(index, f"บันทึก {Path(path).name} แล้ว")
                 result, _, _ = core.generate(job, signer, fmt, progress=progress); outputs.extend(result)
+                try:
+                    import automation_service
+                    automation_service.append_history_entry(job, signer, result)
+                except Exception:
+                    pass
             except Exception as error:
                 errors.append(f"การ์ด {index}: {error}"); show(index, "การ์ดนี้ไม่สำเร็จ")
         task_update(token, done=True, counts=counts, status=f"สร้างเสร็จแล้ว {len(outputs)} ไฟล์",
@@ -178,6 +196,39 @@ class Handler(BaseHTTPRequestHandler):
                 name = unquote(parts[2])
                 if name in {"receipt.png", "receipt-original.png", "wht.png", "wht-original.png"}:
                     return self.send_file(PREVIEWS[parts[1]] / name)
+        if parsed.path == "/api/auto-history/export.csv":
+            import automation_service
+            from datetime import datetime
+            data = automation_service.export_auto_history_csv_bytes()
+            fname = f"taxdeck_auto_history_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if parsed.path == "/api/history/export.csv":
+            import automation_service
+            from datetime import datetime
+            data = automation_service.export_history_csv_bytes()
+            fname = f"taxdeck_history_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if parsed.path == "/api/automation/file":
+            qs = parse_qs(parsed.query)
+            raw_path = (qs.get("path") or [""])[0]
+            file_path = Path(raw_path)
+            if raw_path and file_path.is_file() and file_path.suffix.lower() == ".pdf":
+                return self.send_file(file_path)
+            return self.send_error(404)
         self.send_error(404)
 
     def do_POST(self):
@@ -225,6 +276,11 @@ class Handler(BaseHTTPRequestHandler):
                     try:
                         def progress(kind, path): counts[kind] += 1
                         result, _, _ = core.generate(job, signer, fmt, progress=progress); outputs.extend(result)
+                        try:
+                            import automation_service
+                            automation_service.append_history_entry(job, signer, result)
+                        except Exception:
+                            pass
                     except Exception as error:
                         errors.append(f"การ์ด {index}: {error}")
                 return self.send_json({"outputs": outputs, "errors": errors, "counts": counts})
@@ -234,6 +290,90 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"ok": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
+            if route == "/api/auto-history/list":
+                import automation_service
+                return self.send_json({"items": automation_service.load_auto_history()})
+            if route == "/api/auto-history/clear":
+                import automation_service
+                automation_service.clear_auto_history()
+                return self.send_json({"ok": True})
+            if route == "/api/history/list":
+                import automation_service
+                return self.send_json({"items": automation_service.load_history()})
+            if route == "/api/history/clear":
+                import automation_service
+                automation_service.clear_history()
+                return self.send_json({"ok": True})
+            if route == "/api/profiles":
+                import chrome_service, automation_service
+                profiles = automation_service.enrich_profiles_with_extension(chrome_service.list_chrome_profiles())
+                ext = automation_service.ensure_managed_extension()
+                return self.send_json({
+                    "profiles": profiles,
+                    "extension": {"name": ext.name, "version": ext.version, "path": str(ext.path)},
+                })
+            if route == "/api/extension/update-zip":
+                import automation_service
+                zip_path = str(payload.get("path") or "").strip()
+                if not zip_path: raise ValueError("ไม่ได้เลือกไฟล์ Zip")
+                return self.send_json(automation_service.update_managed_extension_from_zip(zip_path))
+            if route == "/api/profiles/install-extension":
+                import automation_service
+                directories = [str(d).strip() for d in (payload.get("directories") or []) if str(d).strip()]
+                if not directories: raise ValueError("เลือก Chrome Profile อย่างน้อย 1 โปรไฟล์")
+                return self.send_json({"token": start_task("install_ext", automation_service.install_extensions_worker, directories, task_update)})
+            if route == "/api/automation/collect/start":
+                import automation_service
+                directories = [str(d).strip() for d in (payload.get("directories") or []) if str(d).strip()]
+                output_root = str(payload.get("output_root") or "").strip()
+                if not directories: raise ValueError("เลือก Chrome Profile อย่างน้อย 1 โปรไฟล์")
+                if not output_root: raise ValueError("ระบุโฟลเดอร์ปลายทางสำหรับเก็บเอกสาร")
+                port = self.server.server_port
+                return self.send_json({"token": start_task("collect", automation_service.collect_worker, directories, output_root, port, task_update, job_from_pair)})
+            if route == "/api/automation/upload-batch/start":
+                import automation_service
+                directories = [str(d).strip() for d in (payload.get("directories") or []) if str(d).strip()]
+                output_root = str(payload.get("output_root") or "").strip()
+                if not directories: raise ValueError("เลือก Chrome Profile อย่างน้อย 1 โปรไฟล์")
+                if not output_root: raise ValueError("ระบุโฟลเดอร์ที่เก็บไฟล์เอกสาร")
+                port = self.server.server_port
+                return self.send_json({"token": start_task("upload_batch", automation_service.batch_upload_worker, directories, output_root, port, task_update)})
+            if route == "/api/automation/report":
+                import automation_service
+                return self.send_json(automation_service.handle_extension_report(payload))
+            if route == "/api/automation/resume":
+                import automation_service
+                token = str(payload.get("token") or "").strip()
+                action = str(payload.get("action") or "resume").strip()
+                if not token: raise ValueError("ไม่ได้ระบุรหัสคิวงาน")
+                return self.send_json(automation_service.resume_collect_task(token, action))
+            if route == "/api/automation/stop":
+                import automation_service
+                token = str(payload.get("token") or "").strip()
+                if not token: raise ValueError("ไม่ได้ระบุรหัสคิวงาน")
+                return self.send_json(automation_service.stop_automation_task(token))
+            if route == "/api/automation/skip-current":
+                import automation_service
+                token = str(payload.get("token") or "").strip()
+                if not token: raise ValueError("ไม่ได้ระบุรหัสคิวงาน")
+                return self.send_json(automation_service.skip_current_step(token))
+            if route == "/api/automation/upload":
+                import automation_service
+                directory = str(payload.get("directory") or "").strip()
+                detail_url = str(payload.get("detail_url") or "").strip()
+                file_path = str(payload.get("file_path") or "").strip()
+                wht_file_path = str(payload.get("wht_file_path") or "").strip()
+                invoice_no = str(payload.get("invoice_no") or "").strip()
+                auto_submit = bool(payload.get("auto_submit", True))
+                if not directory or not detail_url or (not file_path and not wht_file_path):
+                    raise ValueError("ไม่พบไฟล์ หรือข้อมูล Profile/URL ไม่ครบ")
+                return self.send_json(automation_service.open_upload_profile(directory, detail_url, file_path, invoice_no, self.server.server_port, auto_submit, wht_file_path))
+            if route == "/api/chrome/open":
+                import chrome_service
+                directory = str(payload.get("directory", "")).strip()
+                url = str(payload.get("url", "")).strip() or None
+                if not directory: raise ValueError("ไม่ได้ระบุ Chrome Profile")
+                return self.send_json(chrome_service.open_chrome_payout(directory, url))
             self.send_error(404)
         except Exception as error:
             self.send_json({"error": str(error)}, 400)
@@ -245,7 +385,7 @@ def main():
         print("Web UI OK"); return
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"Shopee Tax Tool running at {url}")
+    print(f"TaxDeck running at {url}")
     if os.environ.get("DEPT_NO_BROWSER") != "1":
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try: server.serve_forever()

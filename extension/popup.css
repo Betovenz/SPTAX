@@ -1,0 +1,148 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', 'Noto Sans Thai', Tahoma, sans-serif;
+}
+
+body {
+  width: 340px;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.popup {
+  background: #ffffff;
+}
+
+.top {
+  background: linear-gradient(135deg, #ee4d2d, #ff7337);
+  color: #ffffff;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.logo-box img {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+}
+
+.brand-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.brand-title {
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.brand-sub {
+  font-size: 11px;
+  opacity: 0.92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.ver-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.body {
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.info-card {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+
+.card-heading {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #c2410c;
+  margin-bottom: 4px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  margin-top: 5px;
+  color: #475569;
+}
+
+.info-row strong {
+  color: #0f172a;
+}
+
+.info-row strong.ok {
+  color: #16a34a;
+}
+
+.info-row strong.muted {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.btn-primary {
+  width: 100%;
+  background: #ee4d2d;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-primary:hover {
+  background: #d73d1e;
+}
+
+.btn-secondary {
+  width: 100%;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-secondary:hover {
+  background: #e2e8f0;
+}

@@ -1,5 +1,14 @@
 import fs from 'node:fs/promises';
 import {FileBlob,SpreadsheetFile} from '@oai/artifact-tool';
+if(globalThis.OffscreenCanvas){
+  const Orig=globalThis.OffscreenCanvas;
+  globalThis.OffscreenCanvas=class extends Orig{
+    constructor(w,h){
+      super(w,h);
+      this.gpu=false;
+    }
+  };
+}
 const config=JSON.parse(await fs.readFile(process.argv[2],'utf8'));
 const wb=await SpreadsheetFile.importXlsx(await FileBlob.load(config.template));
 const receipt=wb.worksheets.getItemAt(0),wht=wb.worksheets.getItemAt(1);
@@ -17,12 +26,13 @@ const owner=r;
 if(!owner.company_name||!owner.company_address||!owner.company_tax_id)throw new Error('อ่านข้อมูลเจ้าของเอกสารจาก PDF ไม่ครบ');
 receipt.getRange('C2').clear({applyTo:'contents'});put(receipt,'C2',owner.company_name+(owner.company_branch?' ('+owner.company_branch+')':''));
 put(receipt,'C3','ที่อยู่ '+owner.company_address);put(receipt,'C4','เลขประจำตัวผู้เสียภาษี '+owner.company_tax_id);
-put(receipt,'L3','ใบเสร็จรับเงิน');receipt.getRange('L3').format.font={bold:true,size:18};
+put(receipt,'L3','ใบเสร็จรับเงิน/ใบกำกับภาษี');receipt.getRange('L3').format.font={bold:true,size:18};
 put(receipt,'L7',config.receiptNumber);put(receipt,'L9',date(r.date));receipt.getRange('L9').setNumberFormat('" "dd/mm/yyyy');
 receipt.getRange('C15:M29').clear({applyTo:'contents'});
 (r.items||[]).slice(0,15).forEach((item,index)=>{const row=15+index;put(receipt,`C${row}`,index+1);put(receipt,`D${row}`,item.description);put(receipt,`J${row}`,item.quantity);put(receipt,`L${row}`,item.unit_price);put(receipt,`M${row}`,item.amount)});
 put(receipt,'M31',r.discount);put(receipt,'M33',r.vat);put(receipt,'M34',r.wht);receipt.getRange('M35').formulas=[['=M32+M33-M34']];
 put(receipt,'L36',null);receipt.mergeCells('C36:M36');put(receipt,'C36',r.words);receipt.getRange('C36:M36').format.horizontalAlignment='right';
+put(receipt,'J34','หักภาษี ณ ที่จ่าย 3%');
 const inset='\u2002';
 for(const c of ['C2','C3','C4','C7','C8','C10','D7','D8','D9','D10','J7','J9',...(r.items||[]).slice(0,15).map((_,i)=>`D${15+i}`)]){const v=receipt.getRange(c).values[0][0];if(typeof v==='string'&&v)put(receipt,c,inset+v);}
 for(const c of ['J30','J31','J32','J33','J34','J35','C36']){const v=receipt.getRange(c).values[0][0];if(typeof v==='string'&&v)put(receipt,c,v+inset);}
@@ -55,4 +65,4 @@ if(config.format==='xlsx'||config.format==='both'){
 }
 const renders=[];if(r)renders.push([receipt,'receipt','C2:M36']);if(t)renders.push([wht,'wht','A2:R64']);
 for(const [s,key,range] of renders){const p=await wb.render({sheetName:s.name,range,scale:3,format:'png',headers:false});await fs.writeFile(config[key+'Preview'],new Uint8Array(await p.arrayBuffer()));}
-console.log(JSON.stringify({dateTop:t?wht.getRange('M45').values[0][0]:null,dateBottom:t?wht.getRange('G59').values[0][0]:null,net:rv,tax:tv}));
+process.exit(0);

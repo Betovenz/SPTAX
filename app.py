@@ -129,13 +129,22 @@ def parse_receipt(path):
     net=last_amount(text,r'^Net Amount\s')
     discount=sum((money(item['amount']) for item in items),Decimal('0.00'))-base
     if discount<0 or abs(base+vat-wht-net)>Decimal('.01'):raise ValueError('ยอดรวมในใบแจ้งหนี้ไม่สัมพันธ์กัน กรุณาตรวจ PDF')
-    return {'date':read_date(text),'items':items,'shopee':float(shopee),'brand':float(brand),'discount':float(discount),'vat':float(vat),'wht':float(wht),'net':float(net),'words':baht(net),**company_from_invoice(text)}
+    inv_match=re.search(r'Invoice\s*No\s*:\s*([A-Za-z0-9_-]+)',text,re.I)
+    ref=inv_match.group(1).strip() if inv_match else ''
+    return {'date':read_date(text),'ref':ref,'invoice_no':ref,'items':items,'shopee':float(shopee),'brand':float(brand),'discount':float(discount),'vat':float(vat),'wht':float(wht),'net':float(net),'words':baht(net),**company_from_invoice(text)}
 def parse_wht(path):
     text=text_pdf(path)
     if '0105558019581' not in text:raise ValueError('ไม่พบข้อมูลบริษัท Shopee ใน PDF')
     if 'Affiliate Service Fee' not in text:raise ValueError('กรุณาเลือกใบกำกับภาษีค่าบริการ Affiliate Service Fee ของ Shopee')
     base=last_amount(text,r'Affiliate Service Fee');tax=(base*Decimal('.03')).quantize(Decimal('.01'),rounding=ROUND_HALF_UP)
-    return {'date':read_date(text),'base':float(base),'tax':float(tax),'words':baht(tax),**company_from_tax_invoice(text)}
+    inv_match=re.search(r'เลขที่\s*/\s*No\.\s*([A-Za-z0-9_-]+)',text,re.I)
+    wht_ref=inv_match.group(1).strip() if inv_match else ''
+    merchant_match=re.search(r'(?:Top\s+)?([A-Za-z0-9_.-]+)\s*/\s*Merchant\s*name',text,re.I)
+    if not merchant_match:merchant_match=re.search(r'Merchant\s*name\s*[:\n\s]+([A-Za-z0-9_.-]+)',text,re.I)
+    merchant_name=merchant_match.group(1).strip() if merchant_match else ''
+    mid_match=re.search(r'Top\s+(\d+)\s*(?:Merchant\s*ID|/\s*MID)',text,re.I)
+    merchant_id=mid_match.group(1).strip() if mid_match else ''
+    return {'date':read_date(text),'ref':wht_ref,'merchant_name':merchant_name,'merchant_id':merchant_id,'base':float(base),'tax':float(tax),'words':baht(tax),**company_from_tax_invoice(text)}
 
 def parse_wht_certificate(path):
     text=text_pdf(path);lines=[clean_pdf_value(line) for line in text.splitlines() if clean_pdf_value(line)]
@@ -160,7 +169,7 @@ def parse_wht_certificate(path):
         name,address,branch=certificate_identity_lines(candidates)
     if not name:raise ValueError('ไม่พบชื่อผู้ถูกหักภาษีในหนังสือรับรอง')
     entity_type='person' if re.match(r'^(นาย|นาง|นางสาว|เด็กชาย|เด็กหญิง)',name) else 'company'
-    return {'certificate_number':number_match.group(0).upper(),'date':date,'base':float(base),'tax':float(tax),'company_name':name,'company_address':address,'company_branch':branch,'company_tax_id':user_id,'entity_type':entity_type,'personal_id':user_id if entity_type=='person' else '','taxpayer_id':user_id if entity_type=='company' else '','shopee_tax_id':'0105558019581','user_identity_id':user_id}
+    return {'ref':number_match.group(0).upper(),'certificate_number':number_match.group(0).upper(),'date':date,'base':float(base),'tax':float(tax),'company_name':name,'company_address':address,'company_branch':branch,'company_tax_id':user_id,'entity_type':entity_type,'personal_id':user_id if entity_type=='person' else '','taxpayer_id':user_id if entity_type=='company' else '','shopee_tax_id':'0105558019581','user_identity_id':user_id}
 
 def _identity(value):return re.sub(r'[\s,\.()\-]+','',clean_pdf_value(value).casefold())
 
@@ -253,14 +262,32 @@ def generate(job,signer,fmt,preview_dir=None,progress=None,settings=None):
     if certificate_path:verify_and_enrich(r,t,parse_wht_certificate(certificate_path))
     rn=safe_name(job['receipt_number']) if r else '';wn=safe_name(job['wht_number']) if t else ''
     if t and not signer.strip():raise ValueError('กรอกชื่อผู้อนุญาต')
-    directory=Path(receipt_path).parent if r else None;wdirectory=Path(wht_path).parent if t else None
+    custom_out=str(job.get('output_dir','')).strip()
+    if custom_out:
+        out_dir=Path(custom_out);out_dir.mkdir(parents=True,exist_ok=True)
+        directory=out_dir if r else None;wdirectory=out_dir if t else None
+    else:
+        directory=Path(receipt_path).parent if r else None;wdirectory=Path(wht_path).parent if t else None
     outputs=[]
     with tempfile.TemporaryDirectory(prefix='shopee-tax-') as temp:
         tmp=Path(temp)
         config={'template':str(ROOT/'template.xlsx'),'receipt':r,'wht':t,'receiptNumber':rn,'whtNumber':wn,'signer':signer.strip(),'settings':settings or {},'format':fmt,'xlsx':str(tmp/'documents.xlsx'),'receiptPreview':str(tmp/'receipt.png'),'whtPreview':str(tmp/'wht.png')}
         cfg=tmp/'job.json';cfg.write_text(json.dumps(config,ensure_ascii=False),encoding='utf8')
         result=subprocess.run([str(setup_node()),str(ROOT/'generator.mjs'),str(cfg)],capture_output=True,text=True,encoding='utf8',errors='replace',timeout=180,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-        if result.returncode:raise RuntimeError(result.stderr[-1500:] or result.stdout[-1500:])
+        expected=[]
+        if r:expected.append(tmp/'receipt.png')
+        if t:expected.append(tmp/'wht.png')
+        if fmt in ['xlsx','both']:expected.append(tmp/'documents.xlsx')
+        files_created=bool(expected) and all(p.exists() and p.stat().st_size>0 for p in expected)
+        if result.returncode and not files_created:
+            err_lines=[l for l in (result.stderr or '').splitlines() if not l.startswith('MONO_WASM:')]
+            err='\n'.join(err_lines).strip()
+            if not err:
+                out_lines=[l for l in (result.stdout or '').splitlines() if not l.startswith('MONO_WASM:') and not l.startswith('Inspect result')]
+                out='\n'.join(out_lines).strip()
+                if out and not (out.startswith('{') and out.endswith('}')):
+                    err=out
+            raise RuntimeError(err[-1500:] if err else f'การสร้างเอกสารไม่สำเร็จ (รหัส {result.returncode})')
         if preview_dir:
             import shutil
             dest=Path(preview_dir);dest.mkdir(parents=True,exist_ok=True)

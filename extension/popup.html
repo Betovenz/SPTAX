@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <title>TaxDeck Shopee Helper</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup">
+    <div class="top">
+      <div class="logo-box">
+        <img src="icons/icon48.png" alt="TaxDeck">
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">TaxDeck Helper</div>
+        <div class="brand-sub" id="profileLine">พร้อมทำงาน · Shopee Affiliate</div>
+      </div>
+      <span class="ver-badge" id="verBadge">v1.0.3</span>
+    </div>
+
+    <div class="body">
+      <div class="info-card">
+        <div class="card-heading" id="statusHeading">สถานะล่าสุด</div>
+        <div class="info-row">
+          <span>รหัสบิล:</span>
+          <strong id="billIdVal">—</strong>
+        </div>
+        <div class="info-row">
+          <span>ยอดเงิน:</span>
+          <strong id="billAmountVal">—</strong>
+        </div>
+        <div class="info-row">
+          <span>ไฟล์ล่าสุด:</span>
+          <strong id="filesCountVal" class="muted">รอคำสั่งจาก TaxDeck</strong>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="openPayoutBtn">🌐 เปิดหน้า Shopee Payout</button>
+      <button class="btn-secondary" id="clearCacheBtn">🔄 รีเซ็ตสถานะค้าง</button>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

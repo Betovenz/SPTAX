@@ -1,12 +1,12 @@
 {
-  "name": "dept-shopee-tax-tool",
-  "version": "1.0.0",
+  "name": "taxdeck-for-shopee",
+  "version": "1.0.17",
   "private": true,
-  "description": "Electron desktop shell for Shopee Tax Tool",
+  "description": "TaxDeck — Electron desktop shell for Shopee tax document management",
   "main": "main.cjs",
   "build": {
-    "appId": "com.dept.shopee-tax-tool",
-    "productName": "Shopee Tax Tool",
+    "appId": "com.dept.taxdeck",
+    "productName": "TaxDeck",
     "asar": true,
     "compression": "normal",
     "files": [
@@ -21,6 +21,26 @@
       {
         "from": "../web_app.py",
         "to": "web_app.py"
+      },
+      {
+        "from": "../chrome_service.py",
+        "to": "chrome_service.py"
+      },
+      {
+        "from": "../ext_core.py",
+        "to": "ext_core.py"
+      },
+      {
+        "from": "../ext_automation.py",
+        "to": "ext_automation.py"
+      },
+      {
+        "from": "../automation_service.py",
+        "to": "automation_service.py"
+      },
+      {
+        "from": "../extension",
+        "to": "extension"
       },
       {
         "from": "../generator.mjs",
@@ -56,15 +76,20 @@
           ]
         }
       ],
-      "artifactName": "Shopee-Tax-Tool-Setup.exe"
+      "artifactName": "TaxDeck-Setup.exe"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "differentialPackage": false,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Shopee Tax Tool",
-      "deleteAppDataOnUninstall": false
+      "shortcutName": "TaxDeck",
+      "uninstallDisplayName": "TaxDeck",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "include": "build/installer.nsh"
     }
   },
   "scripts": {

@@ -68,7 +68,7 @@ function startBackend() {
     function consume(chunk) {
       const text = chunk.toString('utf8');
       output = (output + text).slice(-6000);
-      const match = output.match(/Shopee Tax Tool running at (http:\/\/127\.0\.0\.1:\d+\/)/);
+      const match = output.match(/TaxDeck running at (http:\/\/127\.0\.0\.1:\d+\/)/);
       if (match && !settled) {
         settled = true;
         clearTimeout(timeout);
@@ -93,6 +93,9 @@ function startBackend() {
         clearTimeout(timeout);
         reject(new Error(`Backend stopped before startup (code ${code}).\n${output}`));
       } else if (!shuttingDown) {
+        if (code && code !== 0) {
+          dialog.showErrorBox('TaxDeck Backend หยุดทำงาน', `รหัส: ${code}\n${output.slice(-1200)}`);
+        }
         app.quit();
       }
     });
@@ -117,7 +120,7 @@ function requestShutdown() {
 }
 
 async function createWindow() {
-  app.setAppUserModelId('com.dept.shopee-tax-tool');
+  app.setAppUserModelId('com.dept.taxdeck');
   const url = await startBackend();
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -126,7 +129,7 @@ async function createWindow() {
     minHeight: 680,
     show: true,
     backgroundColor: '#f4f6f8',
-    title: 'Shopee Tax Tool',
+    title: 'TaxDeck',
     icon: appIcon,
     autoHideMenuBar: true,
     webPreferences: {
@@ -161,7 +164,7 @@ if (process.argv.includes('--check')) {
       }
     });
     app.whenReady().then(createWindow).catch((error) => {
-      dialog.showErrorBox('เปิด Shopee Tax Tool ไม่สำเร็จ', error.message);
+      dialog.showErrorBox('เปิด TaxDeck ไม่สำเร็จ', error.message);
       requestShutdown();
       app.quit();
     });
