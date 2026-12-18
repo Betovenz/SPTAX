@@ -32,25 +32,56 @@
     '⏹ หยุดทันที': '⏹ Stop Immediately',
     '⚠️ ติดหน้า CAPTCHA — กรุณาแก้ในหน้าต่าง Chrome แล้วกดปุ่ม "ทำต่อ"': '⚠️ CAPTCHA detected — solve it in Chrome then click Resume',
     '▶️ แก้ CAPTCHA แล้ว — ทำต่อ': '▶️ CAPTCHA Solved — Resume',
+    '✔ สำเร็จ': '✔ Done',
+    '⏭ ไม่มีบิล/ข้าม': '⏭ No Bill / Skipped',
+    '✘ ผิดพลาด': '✘ Error',
+  };
+  const PH = {
+    'เลือกโฟลเดอร์รวมเอกสาร หรือวาง Path...': 'Select document folder or paste path...',
+    'ชื่อผู้อนุญาต': 'Authorized Signatory Name',
+    'เลขเริ่มใบเสร็จ (RE...)': 'Starting Receipt No. (RE...)',
+    'เลขเริ่มใบหัก (WHT...)': 'Starting WHT No. (WHT...)',
+    'ค้นหาด้วย ref, ชื่อ Profile, หมายเลข Profile, ชื่อร้าน Shopee...': 'Search by ref, Profile name, ID, or Shopee store...',
+    'ค้นหาชื่อ Profile, วันที่บิล, รหัสบิล, เลขภาษี...': 'Search Profile, bill date, bill ID, or tax ID...',
+    'คลิกเพื่อเลือกไฟล์ PDF…': 'Click to select PDF file…',
+    'เช่น RE202610-001': 'e.g. RE202610-001',
+    'เช่น WHT2026100001': 'e.g. WHT2026100001',
+    'คลิกเพื่ออัปโหลดหนังสือรับรอง…': 'Click to upload certificate…',
   };
   const origT = new WeakMap();
+  const origP = new WeakMap();
   let lang = localStorage.getItem(STORAGE_KEY) === 'th' ? 'th' : 'en';
+  let applying = false;
+
+  function translateTree(root) {
+    applying = true;
+    try {
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        const tag = n.parentElement?.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') continue;
+        if (!origT.has(n)) origT.set(n, n.nodeValue);
+        const raw = origT.get(n);
+        const tr = raw.trim();
+        if (tr && lang === 'en' && DICT[tr]) n.nodeValue = raw.replace(tr, DICT[tr]);
+        else if (lang === 'th') n.nodeValue = raw;
+      }
+      root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
+        if (!origP.has(el)) origP.set(el, el.getAttribute('placeholder') || '');
+        const raw = origP.get(el);
+        el.setAttribute('placeholder', lang === 'en' && PH[raw] ? PH[raw] : raw);
+      });
+    } finally {
+      applying = false;
+    }
+  }
 
   function applyLang(next) {
     lang = next === 'th' ? 'th' : 'en';
     localStorage.setItem(STORAGE_KEY, lang);
     document.documentElement.lang = lang;
-    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let n;
-    while ((n = w.nextNode())) {
-      const tag = n.parentElement?.tagName;
-      if (tag === 'SCRIPT' || tag === 'STYLE') continue;
-      if (!origT.has(n)) origT.set(n, n.nodeValue);
-      const raw = origT.get(n);
-      const tr = raw.trim();
-      if (tr && lang === 'en' && DICT[tr]) n.nodeValue = raw.replace(tr, DICT[tr]);
-      else if (lang === 'th') n.nodeValue = raw;
-    }
+    translateTree(document.body);
     const th = document.getElementById('sp-tax-th');
     const en = document.getElementById('sp-tax-en');
     if (th && en) {
@@ -75,5 +106,8 @@
       document.getElementById('sp-tax-en').addEventListener('click', () => applyLang('en'));
     }
     applyLang(lang);
+    new MutationObserver(() => {
+      if (!applying && lang === 'en') translateTree(document.body);
+    }).observe(document.body, { childList: true, subtree: true });
   });
 })();
