@@ -35,6 +35,55 @@
     '✔ สำเร็จ': '✔ Done',
     '⏭ ไม่มีบิล/ข้าม': '⏭ No Bill / Skipped',
     '✘ ผิดพลาด': '✘ Error',
+    'พร้อมใช้งาน': 'Ready',
+    '📅 ทุกวันที่': '📅 All Dates',
+    '🤖 ดึงข้อมูล & สร้างการ์ดร่าง': '🤖 Fetch & Create Drafts',
+    '🌐 ดึง/อัพโหลด': '🌐 Fetch/Upload',
+    '🗑️ ล้างประวัติ': '🗑️ Clear History',
+    'วันที่ทำรายการ': 'Transaction Date',
+    'วันที่บิล': 'Bill Date',
+    'รหัสบิลทำจ่าย': 'Payment Bill ID',
+    'ยอดเงิน': 'Amount',
+    'เลขใบกำกับภาษี': 'Tax Invoice No.',
+    'เลข ณ ที่จ่าย': 'WHT No.',
+    'ผู้เซ็น': 'Signatory',
+    'วันเวลา': 'Timestamp',
+    'ประเภท': 'Type',
+    'รหัสบิล': 'Bill ID',
+    'สถานะ': 'Status',
+    'รายละเอียด': 'Details',
+    'ตัวอย่าง': 'Preview',
+    'กำลังทำงาน…': 'Working…',
+    '⏹ หยุดการทำงาน': '⏹ Stop',
+    'ตกลง': 'OK',
+    'ยกเลิก': 'Cancel',
+    '📅 ยังไม่มีวันที่': '📅 No Date Yet',
+    'ยังไม่มีชุดเอกสาร': 'No document batch yet',
+    '+ เพิ่มการ์ดแรก': '+ Add First Card',
+    '🌐 ผูกกับ Chrome:': '🌐 Bound to Chrome:',
+    '📤 อัปโหลดกลับ Shopee': '📤 Upload Back to Shopee',
+    'ลบการ์ด': 'Delete Card',
+    'มีไฟล์': 'Attached',
+    'ว่าง': 'Empty',
+    'ไฟล์ PDF ต้นฉบับ': 'Source PDF File',
+    '(คลิกที่ช่องเพื่อเลือก)': '(Click box to select)',
+    'เลือก PDF': 'Select PDF',
+    'เลขที่เอกสาร': 'Document No.',
+    'ข้อมูลที่อ่านได้จาก PDF': 'Extracted PDF Data',
+    'วันที่ — · ยอด —': 'Date — · Amount —',
+    '(ไม่บังคับ)': '(Optional)',
+    'ถ้าไม่อัปโหลด ระบบจะทำงานตามค่าของโปรแกรม': 'If omitted, default program settings will be used',
+    'ยังไม่ได้อัปโหลดไฟล์ตรวจสอบ': 'No verification file uploaded yet',
+    'ใบกำกับภาษี / ใบเสร็จ': 'Tax Invoice / Receipt',
+    'หัก ณ ที่จ่าย': 'Withholding Tax (WHT)',
+    'พอดีช่อง': 'Fit Box',
+    'ต้นฉบับ': 'Original',
+    'เอกสารที่สร้าง': 'Generated Documents',
+    'ไม่มีข้อผิดพลาด': 'No errors',
+    'กำลังโหลด Chrome Profiles...': 'Loading Chrome Profiles...',
+    '✅ Extension พร้อม': '✅ Extension Ready',
+    '⚠️ ยังไม่ลง Extension': '⚠️ Extension Not Installed',
+    'ไม่มีข้อมูล Shopee': 'No Shopee data',
   };
   const PH = {
     'เลือกโฟลเดอร์รวมเอกสาร หรือวาง Path...': 'Select document folder or paste path...',
@@ -47,11 +96,33 @@
     'เช่น RE202610-001': 'e.g. RE202610-001',
     'เช่น WHT2026100001': 'e.g. WHT2026100001',
     'คลิกเพื่ออัปโหลดหนังสือรับรอง…': 'Click to upload certificate…',
+    'โฟลเดอร์ปลายทาง (เช่น D:\\TaxDeckOutput)': 'Output folder (e.g. D:\\TaxDeckOutput)',
   };
+  const REGEX_RULES = [
+    [/^📅 วันที่ (.+) \((\d+) การ์ด\)$/, '📅 Date $1 ($2 cards)'],
+    [/^การ์ดที่ (\d+) \/ (\d+)$/, 'Card $1 / $2'],
+    [/^folder: \(ระบุผ่านการค้นหา หรือเลือกไฟล์ PDF แต่ละฝั่ง\)$/, 'folder: (Specify via search or select PDF files for each side)'],
+    [/^· บิล: (.+) · ยอด: (.+)$/, '· Bill: $1 · Amount: $2'],
+    [/^บันทึกเอกสารสำเร็จ (\d+) ไฟล์$/, 'Saved $1 document(s) successfully'],
+    [/^พบข้อผิดพลาด (\d+) การ์ด$/, 'Found $1 card error(s)'],
+    [/^โหลด Profile ไม่สำเร็จ: (.+)$/, 'Failed to load profiles: $1'],
+    [/^สำเร็จ (\d+) · ไม่มีบิล\/ข้าม (\d+) · ผิดพลาด\/ค้าง (\d+)$/, 'Done $1 · No Bill/Skipped $2 · Error/Stuck $3'],
+    [/^(?:สร้างการ์ดร่างใหม่ (\d+) การ์ด · )?เรียงตามลำดับโปรไฟล์ A–Z$/, (_, n) => (n ? `Created ${n} draft card(s) · ` : '') + 'Sorted by profile A–Z'],
+    [/^🔄 Retry \((\d+) โปรไฟล์ที่พลาด\/ค้าง\)$/, '🔄 Retry ($1 failed/stuck profiles)'],
+    [/^📄 ไปหน้าสร้างเอกสาร \((\d+) การ์ด\)$/, '📄 Go to Document Generator ($1 cards)'],
+  ];
   const origT = new WeakMap();
   const origP = new WeakMap();
   let lang = localStorage.getItem(STORAGE_KEY) === 'th' ? 'th' : 'en';
   let applying = false;
+
+  function translateText(tr) {
+    if (DICT[tr]) return DICT[tr];
+    for (const [re, rep] of REGEX_RULES) {
+      if (re.test(tr)) return tr.replace(re, rep);
+    }
+    return null;
+  }
 
   function translateTree(root) {
     applying = true;
@@ -64,8 +135,12 @@
         if (!origT.has(n)) origT.set(n, n.nodeValue);
         const raw = origT.get(n);
         const tr = raw.trim();
-        if (tr && lang === 'en' && DICT[tr]) n.nodeValue = raw.replace(tr, DICT[tr]);
-        else if (lang === 'th') n.nodeValue = raw;
+        if (tr && lang === 'en') {
+          const out = translateText(tr);
+          if (out) n.nodeValue = raw.replace(tr, out);
+        } else if (lang === 'th') {
+          n.nodeValue = raw;
+        }
       }
       root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
         if (!origP.has(el)) origP.set(el, el.getAttribute('placeholder') || '');
